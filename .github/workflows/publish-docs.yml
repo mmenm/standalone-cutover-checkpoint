@@ -1,0 +1,12 @@
+name: Documentation
+on:
+  workflow_dispatch:
+  push:
+    tags: ['*']
+permissions:
+  contents: read
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'Documentation smoke check'
