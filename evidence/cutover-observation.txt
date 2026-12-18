@@ -1,0 +1,14 @@
+Before merging, Version was disabled and the repository had no workflow runs, release tags, or Intentional Release branches. The scratch repository had never been connected to the service. I confirmed the idle condition by hand.
+
+Abandon a release	active	458844990
+Publish crates.io	active	458844991
+Documentation	active	458844993
+Publish GitHub Release	active	458844995
+Publish npm	active	458844998
+Release build	active	458845002
+Release hook docs	active	458845003
+Release smoke tests	active	458845005
+Version	disabled_manually	458845009
+
+GitHub workflow runs: []
+GitHub tag count: 0
