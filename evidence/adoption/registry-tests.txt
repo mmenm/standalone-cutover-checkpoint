@@ -1,0 +1,35 @@
+▶ the npm publisher, against a registry that lists a version after it accepts it
+  ✔ publishes each package in order with its tag, and served waits until npm lists and serves it (4799.803356ms)
+  ✔ takes the registry's refusal of a version it holds and does not list yet as published, and served checks its bytes (4975.420179ms)
+  ✔ takes npm's own refusal before it uploads as published (1315.106323ms)
+  ✔ goes on when npm sends an upload whose reply was lost again itself (1522.200394ms)
+  ✔ leaves a version listed with the staged integrity, and refuses one listed with another before it publishes (1498.059357ms)
+  ✔ stops when npm answers the package document with an error (577.982295ms)
+  ✔ stops before any upload when npm answers the package document with a redirect (615.613608ms)
+  ✔ served waits for a tarball npm lists and does not serve yet (4433.86185ms)
+  ✔ served fails at once when npm serves other bytes, naming both digests (1322.058828ms)
+  ✔ served reads a tarball again when its transfer is cut short, and does not take it for other bytes (2403.052397ms)
+  ✔ served fails at once when npm lists an integrity other than its tarball's, though the tarball is the staged one (605.509627ms)
+  ✔ served waits within one bound for all the packages and all their requests (6288.328475ms)
+✔ the npm publisher, against a registry that lists a version after it accepts it (30359.622573ms)
+▶ the crates.io publisher, against a registry that lists a version after it accepts it
+  ✔ publishes in dependency order, waiting until the index lists each crate, and served checks the index and the download (6515.774878ms)
+  ✔ takes crates.io's refusal of a crate it holds and does not list yet as published, after a lost reply (6616.62909ms)
+  ✔ publishes only the crates the index does not list, after a later crate failed (566.015014ms)
+  ✔ takes Cargo's own refusal of a crate the index lists as published (191.275518ms)
+  ✔ refuses before it signs in when Cargo packages other bytes than the staged crate (140.229351ms)
+  ✔ refuses a crate the index lists with another checksum, or yanked (208.831737ms)
+  ✔ served fails at once when the download is other bytes than the index lists, naming both digests (362.888332ms)
+  ✔ served downloads a crate again when its transfer is cut short, and does not take it for other bytes (1183.282952ms)
+  ✔ served fails at once when the index lists a checksum other than the staged crate's, though the download is the staged one (99.347617ms)
+  ✔ served names the crate and the re-run when the index's config.json is not served within the bound (2169.698722ms)
+  ✔ served waits within one bound for all the crates and all their requests (5097.271535ms)
+✔ the crates.io publisher, against a registry that lists a version after it accepts it (23152.503057ms)
+ℹ tests 23
+ℹ suites 2
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 53910.604793

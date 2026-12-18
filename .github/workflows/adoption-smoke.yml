@@ -1,0 +1,54 @@
+name: Adopt npm and Homebrew
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    name: Install from the npm stand-in and local Homebrew tap
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Stage the scratch packages and formula
+        run: |
+          cp evidence/adoption/tap/plan.json .github/intentional/plan.json
+          mkdir -p "$RUNNER_TEMP/staged/github-release" "$RUNNER_TEMP/archive"
+          npm pack ./npm/one --pack-destination "$RUNNER_TEMP/staged"
+          npm pack ./npm/two --pack-destination "$RUNNER_TEMP/staged"
+          printf '#!/bin/sh\necho "standalone-registry-checkpoint 0.1.0"\n' > "$RUNNER_TEMP/archive/app"
+          chmod +x "$RUNNER_TEMP/archive/app"
+          tar -czf "$RUNNER_TEMP/staged/github-release/app-linux.tar.gz" -C "$RUNNER_TEMP/archive" app
+          digest="$(sha256sum "$RUNNER_TEMP/staged/github-release/app-linux.tar.gz" | cut -d' ' -f1)"
+          cat > "$RUNNER_TEMP/staged/standalone-registry-checkpoint.rb" <<RUBY
+          class StandaloneRegistryCheckpoint < Formula
+            desc "Scratch formula for the standalone registry rehearsal"
+            homepage "https://github.com/$GITHUB_REPOSITORY"
+            url "https://github.com/$GITHUB_REPOSITORY/releases/download/0.1.0/app-linux.tar.gz"
+            sha256 "$digest"
+            version "0.1.0"
+
+            def install
+              bin.install "app"
+            end
+
+            test do
+              assert_match "standalone-registry-checkpoint 0.1.0", shell_output("#{bin}/app")
+            end
+          end
+          RUBY
+      - name: Install and test the npm packages through Verdaccio
+        env:
+          VERDACCIO_VERSION: 6.11.4
+          VERSION: 0.1.0
+        run: bash evidence/adoption/tap/smoke-npm.sh
+      - name: Install and test the Homebrew formula through the local tap
+        env:
+          STAGING_TAG: 0.1.0
+          INTENTIONAL_RELEASE_FILES: ${{ runner.temp }}/staged/github-release
+        run: bash evidence/adoption/tap/smoke-homebrew.sh
