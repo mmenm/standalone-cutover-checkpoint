@@ -1,5 +1,4 @@
 {
-  "level": "tracked",
   "targets": {
     "github-release": {
       "kind": "github-release",
@@ -41,20 +40,14 @@
     }
   },
   "environments": [],
-  "gates": [
-    "all-smoked",
-    "release-order",
-    "publish-verification",
-    "release-complete"
-  ],
   "workflows": {
-    "built": "release.yml",
+    "built": "build.yml",
     "smoked:github-release": "smoke.yml",
     "smoked:crates-io": "smoke.yml",
     "smoked:npm": "smoke.yml",
     "published:github-release": "publish-github-release.yml",
     "published:crates-io": "publish-crates-io.yml",
     "published:npm": "publish-npm.yml",
-    "ran:docs": "run-docs.yml"
+    "ran:docs": "publish-docs.yml"
   }
 }
