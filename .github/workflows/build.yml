@@ -119,55 +119,6 @@ jobs:
         env:
           BUILDS: "linux"
         run: bash .github/actions/intentional-release/builds/collect.sh
-      - name: Set up Cargo 1.90.0
-        if: contains(fromJSON(env.TARGETS), 'crates-io')
-        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master on 2026-11-15
-        with:
-          toolchain: "1.90.0"
-      - name: Package the crates
-        # The pinned Cargo packages them, as publish-crates-io.yml does, so
-        # the crate crates.io records can match the staged one.
-        if: contains(fromJSON(env.TARGETS), 'crates-io')
-        env:
-          CARGO_VERSION: "1.90.0"
-          CRATES: "fixture-core fixture-cli"
-        run: |
-          read -r -a crates <<<"$CRATES"
-          packages=()
-          for crate in "${crates[@]}"; do
-            packages+=(--package "$crate")
-          done
-          cargo "+$CARGO_VERSION" package --locked --no-verify "${packages[@]}"
-          mkdir -p "$STAGED/crates-io"
-          for crate in "${crates[@]}"; do
-            mapfile -t files < <(find target/package -maxdepth 1 -name "$crate-[0-9]*.crate")
-            if [[ "${#files[@]}" -ne 1 ]]; then
-              echo "::error::cargo package wrote ${#files[@]} crate files for $crate."
-              exit 1
-            fi
-            cp "${files[0]}" "$STAGED/crates-io/"
-          done
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: contains(fromJSON(env.TARGETS), 'npm')
-        with:
-          node-version: "24"
-      - name: Pack the npm packages
-        # Each package's folder is the folder of its package.json, which the
-        # release model's npm projection names.
-        if: contains(fromJSON(env.TARGETS), 'npm')
-        env:
-          PACKAGES: "[\"@fixture/one\",\"@fixture/two\"]"
-        run: |
-          mkdir -p "$STAGED/npm"
-          while IFS= read -r package; do
-            folder="$(jq --raw-output --arg name "$package" '
-              [.release_units[].projections[] | select(.adapter == "npm" and .native_identity == $name) | .workspace_file]
-              | unique
-              | if length == 1 then .[0] | sub("/?package\\.json$"; "") | if . == "" then "." else . end
-                else error("the release model names \(length) package.json files for \($name)") end
-            ' .intentional/release-model.json)"
-            npm pack "./$folder" --pack-destination "$STAGED/npm"
-          done < <(jq --raw-output '.[]' <<<"$PACKAGES")
       - name: Save the prepared files for the staging job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

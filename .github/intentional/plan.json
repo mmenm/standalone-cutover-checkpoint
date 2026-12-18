@@ -5,49 +5,12 @@
       "release_unit": "fixture",
       "follows": [],
       "consumer_path": {}
-    },
-    "crates-io": {
-      "kind": "crates-io",
-      "release_unit": "fixture",
-      "follows": [],
-      "consumer_path": {
-        "packages": [
-          "fixture-core",
-          "fixture-cli"
-        ],
-        "registry": "https://index.crates.io"
-      }
-    },
-    "npm": {
-      "kind": "npm",
-      "release_unit": "fixture",
-      "follows": [],
-      "consumer_path": {
-        "packages": [
-          "@fixture/one",
-          "@fixture/two"
-        ],
-        "registry": "https://registry.npmjs.org"
-      }
-    }
-  },
-  "hooks": {
-    "docs": {
-      "release_unit": "fixture",
-      "follows": [
-        "github-release"
-      ]
     }
   },
   "environments": [],
   "workflows": {
     "built": "build.yml",
     "smoked:github-release": "smoke.yml",
-    "smoked:crates-io": "smoke.yml",
-    "smoked:npm": "smoke.yml",
-    "published:github-release": "publish-github-release.yml",
-    "published:crates-io": "publish-crates-io.yml",
-    "published:npm": "publish-npm.yml",
-    "ran:docs": "publish-docs.yml"
+    "published:github-release": "publish-github-release.yml"
   }
 }

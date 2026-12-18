@@ -1,7 +1,7 @@
 # Rendered by Intentional Release's release-chain template. Apply the template again to change it.
 #
 # Cuts a release after CI passes on the default branch, or when the release
-# before it ends: lands the version commit for the pending intents on the default branch,
+# before it ends: lands the version commit for the pending intents through the release pull request,
 # tags the landed commit with `intentional tag --plan`, marks it in flight
 # with the branch intentional-release/in-flight, and starts the release's run
 # of release.yml. While a release is in flight, it tags nothing and leaves the
@@ -43,6 +43,7 @@ jobs:
     permissions:
       actions: read
       contents: write
+      pull-requests: write
     outputs:
       release: ${{ steps.cut.outputs.release }}
       plan: ${{ steps.cut.outputs.plan }}
@@ -61,9 +62,39 @@ jobs:
       - id: cut
         uses: ./.github/actions/intentional-release/cut
         with:
-          route: direct
+          route: pull-request
           default-branch: ${{ github.event.repository.default_branch }}
           ci-workflow: "CI"
+          after-apply: "env CARGO_REGISTRIES_FIXTURE_INDEX=sparse+http://127.0.0.1:15473/crates/index/ cargo +1.90.0 generate-lockfile --offline"
+      - name: Open or update the release pull request
+        if: steps.cut.outputs.pull-request == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.repository.default_branch }}
+          BASE_SHA: ${{ steps.cut.outputs.base }}
+          TITLE: ${{ steps.cut.outputs.title }}
+          BODY_FILE: ${{ steps.cut.outputs.pull-request-body }}
+        run: |
+          # The default branch must still be intentional-release/next's base, or the run
+          # for its newer commit opens or updates the pull request instead.
+          tip="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BASE" --jq .object.sha)"
+          if [[ "$tip" != "$BASE_SHA" ]]; then
+            echo "$BASE has moved on from $BASE_SHA to $tip; the run for its newer commit updates the release pull request."
+            exit 0
+          fi
+          number="$(gh pr list --head intentional-release/next --base "$BASE" --state open --json number --jq '.[0].number // empty')"
+          if [[ -n "$number" ]]; then
+            gh pr edit "$number" --title "$TITLE" --body-file "$BODY_FILE"
+          else
+            gh pr create --head intentional-release/next --base "$BASE" --title "$TITLE" --body-file "$BODY_FILE"
+          fi
+      # After the release pull request shows the problem, the run fails, so a
+      # refused release hook shows on the default branch too.
+      - name: Fail while a release hook is refused
+        if: steps.cut.outputs.hooks-refused == 'true'
+        run: |
+          echo "::error::A release hook of intentional-release/next is refused, and version.yml will not tag the release once it is merged. The release pull request's description says what to change."
+          exit 1
 
   start:
     name: Start

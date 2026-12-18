@@ -77,34 +77,8 @@ jobs:
       step: "smoked:github-release"
       staged: ${{ needs.build.outputs.staged }}
 
-  smoke-crates-io:
-    needs: [claim, build]
-    if: >-
-      !failure() && !cancelled() && needs.claim.outputs.claimed == 'true' && needs.build.result == 'success' &&
-      fromJSON(inputs.plan).targets['crates-io'].kind == 'crates-io'
-    permissions:
-      contents: write # GitHub lists draft releases only to callers with push access.
-    uses: ./.github/workflows/smoke.yml
-    with:
-      release: ${{ inputs.release }}
-      step: "smoked:crates-io"
-      staged: ${{ needs.build.outputs.staged }}
-
-  smoke-npm:
-    needs: [claim, build]
-    if: >-
-      !failure() && !cancelled() && needs.claim.outputs.claimed == 'true' && needs.build.result == 'success' &&
-      fromJSON(inputs.plan).targets['npm'].kind == 'npm'
-    permissions:
-      contents: write # GitHub lists draft releases only to callers with push access.
-    uses: ./.github/workflows/smoke.yml
-    with:
-      release: ${{ inputs.release }}
-      step: "smoked:npm"
-      staged: ${{ needs.build.outputs.staged }}
-
   publish-github-release:
-    needs: [claim, build, smoke-github-release, smoke-crates-io, smoke-npm]
+    needs: [claim, build, smoke-github-release]
     if: >-
       !failure() && !cancelled() && needs.claim.outputs.claimed == 'true' && needs.build.result == 'success' &&
       fromJSON(inputs.plan).targets['github-release'].kind == 'github-release'
@@ -115,44 +89,9 @@ jobs:
       release: ${{ inputs.release }}
       staged: ${{ needs.build.outputs.staged }}
 
-  publish-crates-io:
-    needs: [claim, build, smoke-github-release, smoke-crates-io, smoke-npm]
-    if: >-
-      !failure() && !cancelled() && needs.claim.outputs.claimed == 'true' && needs.build.result == 'success' &&
-      fromJSON(inputs.plan).targets['crates-io'].kind == 'crates-io'
-    permissions:
-      contents: read
-      id-token: write # the registry trusts the run's OIDC token through trusted publishing
-    uses: ./.github/workflows/publish-crates-io.yml
-    with:
-      release: ${{ inputs.release }}
-      staged: ${{ needs.build.outputs.staged }}
-
-  publish-npm:
-    needs: [claim, build, smoke-github-release, smoke-crates-io, smoke-npm]
-    if: >-
-      !failure() && !cancelled() && needs.claim.outputs.claimed == 'true' && needs.build.result == 'success' &&
-      fromJSON(inputs.plan).targets['npm'].kind == 'npm'
-    permissions:
-      contents: write
-      id-token: write # the registry trusts the run's OIDC token through trusted publishing
-    uses: ./.github/workflows/publish-npm.yml
-    with:
-      release: ${{ inputs.release }}
-      staged: ${{ needs.build.outputs.staged }}
-
-  hook-docs:
-    needs: [claim, build, smoke-github-release, smoke-crates-io, smoke-npm, publish-github-release]
-    if: >-
-      !failure() && !cancelled() && needs.claim.outputs.claimed == 'true' && needs.build.result == 'success' &&
-      fromJSON(inputs.plan).hooks['docs'].release_unit == 'fixture'
-    permissions:
-      contents: read
-    uses: ./.github/workflows/publish-docs.yml
-
   end:
     name: End the release
-    needs: [claim, build, smoke-github-release, smoke-crates-io, smoke-npm, publish-github-release, publish-crates-io, publish-npm, hook-docs]
+    needs: [claim, build, smoke-github-release, publish-github-release]
     if: >-
       !failure() && !cancelled() && needs.claim.outputs.claimed == 'true' && needs.build.result == 'success'
     runs-on: ubuntu-latest
